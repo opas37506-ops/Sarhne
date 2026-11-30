@@ -1,6 +1,7 @@
 // Shared helpers for all api/ routes. CommonJS so Vercel Node functions can require() it.
-// Persistence: @vercel/blob (data.json) when BLOB_READ_WRITE_TOKEN is set,
-// otherwise a local JSON file (for `npm start` / local testing). No data is fabricated.
+// Persistence: @vercel/blob v2 with OIDC (BLOB_STORE_ID + VERCEL_OIDC_TOKEN,
+// no long-lived BLOB_READ_WRITE_TOKEN needed on Vercel), otherwise a local
+// JSON file (for `npm start` / local testing). No data is fabricated.
 'use strict';
 const crypto = require('crypto');
 const fs = require('fs');
@@ -29,14 +30,16 @@ function defaultData() {
 // and a cached empty read on one instance would hide a registration
 // saved by another instance. Every request reads fresh from Blob.
 async function loadData() {
-  // Vercel now links a Blob store with BLOB_STORE_ID (and a webhook key)
-  // instead of always adding BLOB_READ_WRITE_TOKEN, so try the Blob SDK
-  // whenever either is present — the SDK resolves the token itself.
-  const blobAvailable = !!(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
+  // @vercel/blob v2 resolves credentials by OIDC: VERCEL_OIDC_TOKEN (set
+  // automatically by Vercel on every deploy) + BLOB_STORE_ID. Pass storeId
+  // explicitly so the SDK does not fall back to looking for a static
+  // BLOB_READ_WRITE_TOKEN, which this project does not have.
+  const storeId = process.env.BLOB_STORE_ID || '';
+  const blobAvailable = !!(process.env.BLOB_READ_WRITE_TOKEN || storeId);
   if (blobAvailable) {
     try {
       const { list } = require('@vercel/blob');
-      const { blobs } = await list({ prefix: 'data.json', limit: 1 });
+      const { blobs } = await list({ prefix: 'data.json', limit: 1, ...(storeId ? { storeId } : {}) });
       if (blobs && blobs.length > 0) {
         // Bust the Blob CDN cache: an overwritten data.json can otherwise
         // keep serving the old (empty) version for a while.
@@ -60,7 +63,8 @@ async function loadData() {
 }
 
 async function saveData(data) {
-  const blobAvailable = !!(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
+  const storeId = process.env.BLOB_STORE_ID || '';
+  const blobAvailable = !!(process.env.BLOB_READ_WRITE_TOKEN || storeId);
   if (blobAvailable) {
     // Retry once: a transient Blob failure must not become a silent
     // "account created" that disappears on the next request.
@@ -68,7 +72,7 @@ async function saveData(data) {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const { put } = require('@vercel/blob');
-        await put('data.json', JSON.stringify(data), { access: 'public', addRandomSuffix: false, contentType: 'application/json', cacheControlMaxAge: 0 });
+        await put('data.json', JSON.stringify(data), { access: 'public', addRandomSuffix: false, contentType: 'application/json', cacheControlMaxAge: 0, ...(storeId ? { storeId } : {}) });
         return;
       } catch (e) { lastErr = e; console.error('saveData blob error', e && e.message); }
     }
