@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>صارحني</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--text:#1a202c;--muted:#718096;--accent:#1faa59;--accent2:#e6f7ee;--border:#e2e8f0}
+[data-theme="green"]{--accent:#1faa59;--accent2:#e6f7ee}
+[data-theme="teal"]{--accent:#0d9488;--accent2:#ccfbf1}
+[data-theme="purple"]{--accent:#7c3aed;--accent2:#ede9fe}
+[data-theme="blue"]{--accent:#2563eb;--accent2:#dbeafe}
+[data-theme="dark"]{--bg:#111827;--card:#1f2937;--text:#f9fafb;--muted:#9ca3af;--accent:#22c55e;--accent2:#14532d;--border:#374151}
+[data-theme="pink"]{--accent:#db2777;--accent2:#fce7f3}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text)}
+a{color:var(--accent);text-decoration:none}button{cursor:pointer}
+.topbar{background:var(--accent);color:#fff;padding:10px 16px;text-align:center;font-size:14px;display:none}
+.topbar.on{display:block}
+header{background:var(--card);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+.nav{display:flex;align-items:center;gap:14px;padding:12px 0;flex-wrap:wrap}
+.logo{font-weight:800;font-size:22px;color:var(--accent)}
+.nav a{color:var(--text);font-size:14px}.nav a:hover{color:var(--accent)}
+.nav .sp{flex:1}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:10px 18px;font-size:15px}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.btn.danger{background:#dc2626}
+.btn.small{padding:6px 12px;font-size:13px}
+main{padding:20px 0 60px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:16px}
+.hero{text-align:center;padding:28px 20px}
+.hero h1{margin:0 0 8px;font-size:28px}
+.hero p{color:var(--muted);margin:0}
+.avatar{width:84px;height:84px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:800;margin:0 auto 12px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.chip{border:1px solid var(--border);background:var(--card);border-radius:999px;padding:8px 14px;font-size:14px;color:var(--text)}
+.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+textarea,input,select{width:100%;padding:12px;border:1px solid var(--border);border-radius:10px;font-size:15px;background:var(--card);color:var(--text);font-family:inherit}
+textarea{min-height:120px;resize:vertical}
+label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+.counter{font-size:12px;color:var(--muted);text-align:left}
+.warning{border:2px solid #f59e0b;background:#fffbeb;color:#92400e;border-radius:12px;padding:12px 14px;margin:14px 0;font-size:15px;line-height:1.7}
+[data-theme="dark"] .warning{background:#451a03;color:#fde68a}
+.msg{border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:12px}
+.msg .meta{font-size:12px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.msg.unread{border-right:4px solid var(--accent)}
+.badge{display:inline-block;background:var(--accent2);color:var(--accent);border-radius:999px;padding:2px 10px;font-size:12px}
+.statgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stat{background:var(--accent2);border-radius:12px;padding:14px;text-align:center}
+.stat b{font-size:24px;display:block}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{border-bottom:1px solid var(--border);padding:8px 6px;text-align:right;vertical-align:top}
+details{margin-top:8px;font-size:13px;background:var(--bg);border-radius:8px;padding:8px}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:24px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;display:none;z-index:99}
+@media(max-width:560px){.statgrid{grid-template-columns:repeat(2,1fr)}.hero h1{font-size:22px}}
+</style>
+</head>
+<body>
+<div class="topbar" id="announce"></div>
+<header><div class="wrap nav">
+<a class="logo" href="#/" id="logo">صارحني</a>
+<a href="#/">الرئيسية</a><a href="#/directory">الأعضاء</a>
+<span id="navAuth"></span>
+<span class="sp"></span>
+<span id="navUser"></span>
+</div></header>
+<main><div class="wrap" id="app"></div></main>
+<footer id="footer">صارحني — رسائل صريحة ومجهولة</footer>
+<div class="toast" id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+let SETTINGS={siteName:'صارحني',title:'ابعت رسالة صريحة',intro:'ابعت رسالة مجهولة لأي شخص من غير ما يعرف مين انت.',footer:'صارحني — رسائل صريحة ومجهولة',announcement:'',theme:'green',demoMode:false};
+let ME=null;
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2500)}
+function token(){return localStorage.getItem('sarahah_token')||''}
+function headers(json){const h={};if(json)h['Content-Type']='application/json';if(token())h['Authorization']='Bearer '+token();return h}
+async function api(p,opt={}){const r=await fetch(p,{...opt,headers:{...headers(opt.body),...(opt.headers||{})}});let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||('خطأ '+r.status));return j}
+function applySettings(){document.documentElement.setAttribute('data-theme',SETTINGS.theme||'green');document.title=SETTINGS.siteName;$('#logo').textContent=SETTINGS.siteName;$('#footer').textContent=SETTINGS.footer;const a=$('#announce');if(SETTINGS.announcement){a.textContent=SETTINGS.announcement;a.classList.add('on')}else a.classList.remove('on')}
+async function loadSettings(){try{const j=await api('/api/settings');SETTINGS=j.settings;applySettings()}catch(e){applySettings()}}
+async function loadMe(){if(!token()){ME=null;return}try{const j=await api('/api/me');ME=j.user}catch(e){ME=null;localStorage.removeItem('sarahah_token')}}
+function nav(){const n=$('#navAuth');const u=$('#navUser');if(ME){n.innerHTML='<a href="#/inbox">صندوق الرسايل</a>'+(ME.role==='admin'?'<a href="#/admin">لوحة الأدمن</a>':'');u.innerHTML='<span style="font-size:14px">@'+ME.username+'</span> <button class="btn ghost small" onclick="logout()">خروج</button>'}else{n.innerHTML='<a href="#/login">دخول</a> <a href="#/register">تسجيل</a>';u.innerHTML=''}}
+function logout(){localStorage.removeItem('sarahah_token');ME=null;location.hash='#/';render()}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function parseUA(){const ua=navigator.userAgent;let browser='غير معروف',os='غير معروف',deviceType='كمبيوتر';if(/Edg\//i.test(ua))browser='Edge';else if(/Chrome\//i.test(ua))browser='Chrome';else if(/Firefox\//i.test(ua))browser='Firefox';else if(/Safari\//i.test(ua)&&!/Chrome/i.test(ua))browser='Safari';if(/Android/i.test(ua)){os='Android';deviceType='موبايل'}else if(/iPhone/i.test(ua)){os='iOS';deviceType='موبايل'}else if(/iPad/i.test(ua)){os='iOS';deviceType='تابلت'}else if(/Windows/i.test(ua))os='Windows';else if(/Mac OS/i.test(ua))os='macOS';else if(/Linux/i.test(ua))os='Linux';if(/Mobile/i.test(ua))deviceType='موبايل';return{browser,os,deviceType}}
+function clientInfo(){const p=new URLSearchParams(location.search);const hashSrc=(location.hash.match(/src=([a-z]+)/)||[])[1];const ua=parseUA();return{source:p.get('src')||hashSrc||document.referrer||'مباشر',deviceType:ua.deviceType,browser:ua.browser,os:ua.os,language:navigator.language||'',timezone:(Intl.DateTimeFormat().resolvedOptions().timeZone||''),screen:screen.width+'x'+screen.height}}
+let sendType='صراحة';
+function home(){return `<div class="card hero"><h1>${esc(SETTINGS.title)}</h1><p>${esc(SETTINGS.intro)}</p><div style="margin-top:18px"><a class="btn" href="#/directory">ابعت رسالة لحد</a> ${ME?'':'<a class="btn ghost" href="#/register">اعمل حسابك</a>'}</div></div>
+<div class="card"><h3>إزاي بيشتغل؟</h3><ol><li>اعمل حساب باسم مستخدم وكلمة سر.</li><li>خد لينكك الشخصي وشاركه على العام.</li><li>الناس تبعتلك رسايل مجهولة، وتوصل صندوقك.</li></ol><p style="color:var(--muted);font-size:14px">صاحب الحساب بيشوف الرسالة مجهولة دايماً. معلومات المرسل التقنية بتظهر للأدمن بس.</p></div>`}
+async function directory(q){const j=await api('/api/users'+(q?'?q='+encodeURIComponent(q):''));return `<div class="card"><h2>الأعضاء</h2><input id="q" placeholder="ابحث بالاسم..." value="${esc(q||'')}" oninput="debouncedSearch(this.value)"><div style="margin-top:14px">${j.users.map(u=>`<div class="msg"><b>@${esc(u.username)}</b> — ${esc(u.displayName)} ${u.role==='admin'?'<span class="badge">أدمن</span>':''}<div style="margin-top:8px"><a class="btn small" href="#/u/${esc(u.username)}">ابعتله رسالة</a></div></div>`).join('')||'<p>مفيش أعضاء لسه.</p>'}</div></div>`}
+let searchTimer=null;function debouncedSearch(v){clearTimeout(searchTimer);searchTimer=setTimeout(()=>renderDirectory(v),400)}
+async function renderDirectory(q){const app=$('#app');app.innerHTML=await directory(q);const inp=$('#q');if(inp){inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length)}}
+async function sendPage(username){const q=new URLSearchParams(location.search);let user=null;try{const j=await api('/api/users?q='+encodeURIComponent(username));user=j.users.find(u=>u.username===username)}catch(e){}if(!user)return `<div class="card"><p>المستخدم مش موجود.</p></div>`;const link=location.origin+'/u/'+username;return `<div class="card hero"><div class="avatar">${esc(username[0].toUpperCase())}</div><h1>@${esc(username)}</h1><p>${esc(user.displayName)}</p><p style="color:var(--muted)">${esc(SETTINGS.title)}</p><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn small" onclick="copyLink('${link}')">نسخ اللينك</button><button class="btn ghost small" onclick="copyLink('${link}?src=whatsapp')">لينك واتساب</button><button class="btn ghost small" onclick="copyLink('${link}?src=facebook')">لينك فيسبوك</button></div></div>
+<div class="card"><div class="chips">${['صراحة','سؤال','نصيحة','كلمة حلوة','اعتراف'].map(t=>`<button class="chip ${sendType===t?'on':''}" onclick="setType('${t}')">${t}</button>`).join('')}</div>
+<textarea id="msgText" maxlength="500" placeholder="اكتب رسالتك هنا..." oninput="document.getElementById('cnt').textContent=this.value.length+'/500'"></textarea><div class="counter" id="cnt">0/500</div>
+${SETTINGS.demoMode?'':`<div class="warning">تنبيه: معلومات جهازك وموقعك التقريبي تُسجَّل عند الإرسال وتظهر لصاحب الموقع فقط.</div>`}
+<button class="btn" style="width:100%;margin-top:12px" onclick="doSend('${esc(username)}')">ابعت الرسالة</button><div id="sendResult"></div></div>`}
+function setType(t){sendType=t;render()}
+function copyLink(l){(navigator.clipboard?navigator.clipboard.writeText(l):Promise.reject()).then(()=>toast('اتنسخ اللينك')).catch(()=>{prompt('انسخ اللينك:',l)})}
+async function doSend(to){const text=$('#msgText').value.trim();if(!text)return toast('اكتب الرسالة الأول');try{await api('/api/send',{method:'POST',body:JSON.stringify({to,text,type:sendType,clientInfo:clientInfo()})});$('#sendResult').innerHTML='<p style="color:var(--accent);font-weight:700">✅ اتبعتت رسالتك بنجاح</p>';$('#msgText').value=''}catch(e){toast(e.message)}}
+async function inboxPage(){if(!ME)return `<div class="card"><p>سجل دخول الأول.</p><a class="btn" href="#/login">دخول</a></div>`;const j=await api('/api/inbox');return `<div class="card"><h2>صندوق الرسايل (${j.unread} غير مقروءة)</h2>${j.messages.map(m=>`<div class="msg ${m.read?'':'unread'}"><span class="badge">${esc(m.type)}</span><p>${esc(m.text)}</p><div class="meta"><span>من: مجهول</span><span>${new Date(m.createdAt).toLocaleString('ar-EG')}</span></div><div style="margin-top:8px;display:flex;gap:8px">${!m.read?`<button class="btn ghost small" onclick="inboxAct('read','${m.id}')">تعليم كمقروءة</button>`:''}<button class="btn ghost small" onclick="copyText(${JSON.stringify(m.text)})">نسخ</button><button class="btn danger small" onclick="inboxAct('delete','${m.id}')">حذف</button></div></div>`).join('')||'<p>لسه مفيش رسايل.</p>'}</div>`}
+function copyText(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('اتنسخت')).catch(()=>prompt('انسخ:',t))}
+async function inboxAct(a,id){try{await api('/api/inbox-action',{method:'POST',body:JSON.stringify({action:a,id})});render()}catch(e){toast(e.message)}}
+async function adminPage(){if(!ME||ME.role!=='admin')return `<div class="card"><p>هذه الصفحة خاصة بإدارة الموقع.</p></div>`;const j=await api('/api/admin');const s=SETTINGS;return `<div class="card"><h2>لوحة الأدمن</h2><div class="statgrid"><div class="stat"><b>${j.stats.users}</b>مستخدم</div><div class="stat"><b>${j.stats.messages}</b>رسالة</div><div class="stat"><b>${j.stats.unread}</b>غير مقروءة</div><div class="stat"><b>${j.stats.today}</b>اليوم</div></div></div>
+<div class="card"><h3>تخصيص الموقع والمظهر — يتطبق فوراً وهو شغال</h3>
+<label>اسم الموقع</label><input id="f-siteName" value="${esc(s.siteName)}">
+<label>العنوان الرئيسي</label><input id="f-title" value="${esc(s.title)}">
+<label>النص التعريفي</label><input id="f-intro" value="${esc(s.intro)}">
+<label>سطر التذييل</label><input id="f-footer" value="${esc(s.footer)}">
+<label>شريط الإعلان أعلى الموقع</label><input id="f-announcement" value="${esc(s.announcement||'')}">
+<label>ثيم الألوان</label><select id="f-theme">${['green','teal','purple','blue','dark','pink'].map(t=>`<option ${s.theme===t?'selected':''} value="${t}">${t}</option>`).join('')}</select>
+<label><input type="checkbox" id="f-demo" ${s.demoMode?'checked':''} style="width:auto"> وضع العرض الجامعي — يخفي التحذير من صفحة الإرسال وقت العرض بس</label>
+<button class="btn" style="margin-top:14px" onclick="saveSettings()">حفظ وتطبيق فوراً</button></div>
+<div class="card"><h3>كل المستخدمين</h3><table><tr><th>المستخدم</th><th>الدور</th><th>رسايل</th><th></th></tr>${j.users.map(u=>`<tr><td>@${esc(u.username)}<br><small>${esc(u.displayName)}</small></td><td>${u.role==='admin'?'أدمن':'مستخدم'}</td><td>${u.messages}</td><td>${u.username!==ME.username?`<button class="btn danger small" onclick="adminDelUser('${esc(u.username)}')">حذف</button>`:''}</td></tr>`).join('')}</table></div>
+<div class="card"><h3>كل الرسايل — معلومات المرسل للأدمن بس</h3>${j.messages.map(m=>{const si=m.senderInfo||{};return `<div class="msg"><span class="badge">${esc(m.type)}</span> <b>إلى @${esc(m.recipientUsername)}</b><p>${esc(m.text)}</p><div class="meta"><span>${new Date(m.createdAt).toLocaleString('ar-EG')}</span></div><details><summary>معلومات المرسل (للأدمن بس)</summary>المصدر: ${esc(si.source||'—')}<br>الجهاز: ${esc(si.deviceType||'—')} — ${esc(si.os||'')} — ${esc(si.browser||'')}<br>اللغة: ${esc(si.language||'—')} | المنطقة الزمنية: ${esc(si.timezone||'—')} | الشاشة: ${esc(si.screen||'—')}<br>IP: ${esc(si.ip||'—')}<br>الموقع التقريبي: ${esc([si.city,si.region,si.country].filter(Boolean).join('، ')||'—')}<br>مزود الإنترنت: ${esc(si.isp||'—')}</details><div style="margin-top:8px"><button class="btn danger small" onclick="adminDelMsg('${m.id}')">حذف الرسالة</button></div></div>`}).join('')||'<p>مفيش رسايل.</p>'}</div>`}
+async function saveSettings(){const body={siteName:$('#f-siteName').value,title:$('#f-title').value,intro:$('#f-intro').value,footer:$('#f-footer').value,announcement:$('#f-announcement').value,theme:$('#f-theme').value,demoMode:$('#f-demo').checked};try{const j=await api('/api/settings',{method:'POST',body:JSON.stringify(body)});SETTINGS=j.settings;applySettings();toast('اتحفظ واتطبق فوراً')}catch(e){toast(e.message)}}
+async function adminDelUser(u){if(!confirm('تحذف المستخدم '+u+'؟'))return;try{await api('/api/admin-action',{method:'POST',body:JSON.stringify({action:'delete-user',username:u})});render()}catch(e){toast(e.message)}}
+async function adminDelMsg(id){if(!confirm('تحذف الرسالة؟'))return;try{await api('/api/admin-action',{method:'POST',body:JSON.stringify({action:'delete-message',id})});render()}catch(e){toast(e.message)}}
+function authForm(kind){return `<div class="card"><h2>${kind==='login'?'تسجيل الدخول':'إنشاء حساب'}</h2><label>اسم المستخدم (انجليزي، 3-30)</label><input id="a-user" placeholder="مثال: ggfty"><label>الاسم الظاهر</label><input id="a-name" placeholder="اسمك">${kind==='register'?'<label>كلمة السر</label><input id="a-pass" type="password">':'<label>كلمة السر</label><input id="a-pass" type="password">'}<button class="btn" style="width:100%;margin-top:16px" onclick="doAuth('${kind}')">${kind==='login'?'دخول':'إنشاء الحساب'}</button>${kind==='login'?'<p>معندكش حساب؟ <a href="#/register">سجل هنا</a></p><p style="color:var(--muted);font-size:13px">أول حساب بيتعمل على الموقع بيبقى الأدمن تلقائياً.</p>':'<p>عندك حساب؟ <a href="#/login">ادخل هنا</a></p>'}</div>`}
+async function doAuth(kind){const username=$('#a-user').value.trim().toLowerCase(),password=$('#a-pass').value,displayName=$('#a-name').value.trim()||username;try{const j=await api('/api/'+kind,{method:'POST',body:JSON.stringify({username,password,displayName})});localStorage.setItem('sarahah_token',j.token);ME=j.user;toast(kind==='login'?'أهلاً بيك':'اتعمل حسابك');location.hash='#/inbox';render()}catch(e){toast(e.message)}}
+async function render(){await loadSettings();await loadMe();nav();const app=$('#app');const h=location.hash||'#/';let html='';try{if(h.startsWith('#/u/')){html=await sendPage(h.slice(4).split('?')[0].split('/')[0])}else if(h==='#/directory'||h.startsWith('#/directory')){html=await directory('')}else if(h==='#/login'){html=authForm('login')}else if(h==='#/register'){html=authForm('register')}else if(h==='#/inbox'){html=await inboxPage()}else if(h==='#/admin'){html=await adminPage()}else{html=home()}}catch(e){html='<div class="card"><p>حصل خطأ: '+esc(e.message)+'</p></div>'}app.innerHTML=html;window.scrollTo(0,0)}
+window.addEventListener('hashchange',render);
+render();
+</script>
+</body>
+</html>
