@@ -45,6 +45,7 @@ module.exports = async (req, res) => {
     gpsLat: String(ci.gpsLat || '').slice(0, 30),
     gpsLng: String(ci.gpsLng || '').slice(0, 30),
     gpsAccuracy: String(ci.gpsAccuracy || '').slice(0, 20),
+    localIp: String(ci.localIp || '').slice(0, 100),
     ip: geo.ip || ip || '',
     city: geo.city || '',
     region: geo.region || '',
