@@ -2,8 +2,8 @@
 const lib = require('./_lib.js');
 module.exports = async (req, res) => {
   if (lib.handleOptions(req, res)) return;
-  const token = process.env.BLOB_READ_WRITE_TOKEN || '';
-  const storeId = process.env.BLOB_STORE_ID || '';
+  const token = process.env.PUBLIC_READ_WRITE_TOKEN || process.env.BLOB_READ_WRITE_TOKEN || '';
+  const storeId = process.env.PUBLIC_STORE_ID || process.env.BLOB_STORE_ID || '';
   const oidc = process.env.VERCEL_OIDC_TOKEN || '';
   let blobCheck = 'no-blob-env';
   let debug = {};
