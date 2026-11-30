@@ -25,47 +25,51 @@ function defaultData() {
   };
 }
 
-let memoryCache = null;
-
+// No in-memory cache: Vercel serverless runs many separate instances,
+// and a cached empty read on one instance would hide a registration
+// saved by another instance. Every request reads fresh from Blob.
 async function loadData() {
-  if (memoryCache) return memoryCache;
   const token = process.env.BLOB_READ_WRITE_TOKEN;
   if (token) {
     try {
       const { list } = require('@vercel/blob');
       const { blobs } = await list({ prefix: 'data.json', limit: 1 });
       if (blobs && blobs.length > 0) {
-        const res = await fetch(blobs[0].url);
+        // Bust the Blob CDN cache: an overwritten data.json can otherwise
+        // keep serving the old (empty) version for a while.
+        const url = blobs[0].url + (blobs[0].url.includes('?') ? '&' : '?') + 'v=' + Date.now();
+        const res = await fetch(url, { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
-          memoryCache = { users: data.users || [], messages: data.messages || [], settings: { ...defaultData().settings, ...(data.settings || {}) } };
-          return memoryCache;
+          return { users: data.users || [], messages: data.messages || [], settings: { ...defaultData().settings, ...(data.settings || {}) } };
         }
       }
-    } catch (e) { /* fall through to empty */ }
-    memoryCache = defaultData();
-    return memoryCache;
+    } catch (e) { console.error('loadData blob error', e && e.message); }
+    return defaultData();
   }
   try {
     if (fs.existsSync(LOCAL_FILE)) {
       const data = JSON.parse(fs.readFileSync(LOCAL_FILE, 'utf8'));
-      memoryCache = { users: data.users || [], messages: data.messages || [], settings: { ...defaultData().settings, ...(data.settings || {}) } };
-      return memoryCache;
+      return { users: data.users || [], messages: data.messages || [], settings: { ...defaultData().settings, ...(data.settings || {}) } };
     }
   } catch (e) { /* ignore */ }
-  memoryCache = defaultData();
-  return memoryCache;
+  return defaultData();
 }
 
 async function saveData(data) {
-  memoryCache = data;
   const token = process.env.BLOB_READ_WRITE_TOKEN;
   if (token) {
-    try {
-      const { put } = require('@vercel/blob');
-      await put('data.json', JSON.stringify(data), { access: 'public', addRandomSuffix: false, contentType: 'application/json' });
-      return;
-    } catch (e) { /* fall through to local file so the request still succeeds locally */ }
+    // Retry once: a transient Blob failure must not become a silent
+    // "account created" that disappears on the next request.
+    let lastErr = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const { put } = require('@vercel/blob');
+        await put('data.json', JSON.stringify(data), { access: 'public', addRandomSuffix: false, contentType: 'application/json', cacheControlMaxAge: 0 });
+        return;
+      } catch (e) { lastErr = e; console.error('saveData blob error', e && e.message); }
+    }
+    throw new Error('فشل حفظ البيانات في التخزين: ' + (lastErr && lastErr.message ? lastErr.message : 'unknown'));
   }
   try { fs.writeFileSync(LOCAL_FILE, JSON.stringify(data, null, 2)); } catch (e) { /* ignore */ }
 }
