@@ -72,7 +72,7 @@ async function saveData(data) {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const { put } = require('@vercel/blob');
-        await put('data.json', JSON.stringify(data), { access: 'public', addRandomSuffix: false, contentType: 'application/json', cacheControlMaxAge: 0, ...(storeId ? { storeId } : {}) });
+        await put('data.json', JSON.stringify(data), { access: 'private', addRandomSuffix: false, contentType: 'application/json', cacheControlMaxAge: 0, ...(storeId ? { storeId } : {}) });
         return;
       } catch (e) { lastErr = e; console.error('saveData blob error', e && e.message); }
     }
