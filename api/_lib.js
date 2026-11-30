@@ -34,8 +34,8 @@ async function loadData() {
   // automatically by Vercel on every deploy) + BLOB_STORE_ID. Pass storeId
   // explicitly so the SDK does not fall back to looking for a static
   // BLOB_READ_WRITE_TOKEN, which this project does not have.
-  const storeId = process.env.BLOB_STORE_ID || '';
-  const blobAvailable = !!(process.env.BLOB_READ_WRITE_TOKEN || storeId);
+  const storeId = process.env.BLOB_STORE_ID || process.env.PUBLIC_STORE_ID || '';
+  const blobAvailable = !!(process.env.BLOB_READ_WRITE_TOKEN || process.env.PUBLIC_READ_WRITE_TOKEN || storeId);
   if (blobAvailable) {
     try {
       const { list, head } = require('@vercel/blob');
@@ -70,8 +70,8 @@ async function loadData() {
 }
 
 async function saveData(data) {
-  const storeId = process.env.BLOB_STORE_ID || '';
-  const blobAvailable = !!(process.env.BLOB_READ_WRITE_TOKEN || storeId);
+  const storeId = process.env.BLOB_STORE_ID || process.env.PUBLIC_STORE_ID || '';
+  const blobAvailable = !!(process.env.BLOB_READ_WRITE_TOKEN || process.env.PUBLIC_READ_WRITE_TOKEN || storeId);
   if (blobAvailable) {
     // Retry once: a transient Blob failure must not become a silent
     // "account created" that disappears on the next request.
@@ -79,7 +79,7 @@ async function saveData(data) {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const { put } = require('@vercel/blob');
-        await put('data.json', JSON.stringify(data), { access: 'private', addRandomSuffix: false, contentType: 'application/json', cacheControlMaxAge: 0, ...(storeId ? { storeId } : {}) });
+        await put('data.json', JSON.stringify(data), { access: 'public', addRandomSuffix: false, contentType: 'application/json', cacheControlMaxAge: 0, ...(storeId ? { storeId } : {}) });
         return;
       } catch (e) { lastErr = e; console.error('saveData blob error', e && e.message); }
     }
