@@ -35,17 +35,18 @@ async function loadData() {
   // explicitly so the SDK does not fall back to looking for a static
   // BLOB_READ_WRITE_TOKEN, which this project does not have.
   const storeId = process.env.PUBLIC_STORE_ID || process.env.BLOB_STORE_ID || '';
-  const blobAvailable = !!(process.env.PUBLIC_READ_WRITE_TOKEN || process.env.BLOB_READ_WRITE_TOKEN || storeId);
+  const token = process.env.PUBLIC_READ_WRITE_TOKEN || process.env.BLOB_READ_WRITE_TOKEN || '';
+  const blobAvailable = !!(token || storeId);
   if (blobAvailable) {
     try {
       const { list, head } = require('@vercel/blob');
-      const { blobs } = await list({ prefix: 'data.json', limit: 1, ...(storeId ? { storeId } : {}) });
+      const { blobs } = await list({ prefix: 'data.json', limit: 1, ...(storeId ? { storeId } : {}), ...(token ? { token } : {}) });
       if (blobs && blobs.length > 0) {
         // Private store: blobs[0].url is not publicly fetchable, so get a
         // signed downloadUrl via head() first.
         let url = blobs[0].url;
         try {
-          const meta = await head(blobs[0].url, ...(storeId ? [{ storeId }] : [{}]));
+          const meta = await head(blobs[0].url, { ...(storeId ? { storeId } : {}), ...(token ? { token } : {}) });
           if (meta && meta.downloadUrl) url = meta.downloadUrl;
         } catch (e) { /* fall back to the listed url */ }
         const fetchUrl = url + (url.includes('?') ? '&' : '?') + 'v=' + Date.now();
@@ -71,7 +72,8 @@ async function loadData() {
 
 async function saveData(data) {
   const storeId = process.env.PUBLIC_STORE_ID || process.env.BLOB_STORE_ID || '';
-  const blobAvailable = !!(process.env.PUBLIC_READ_WRITE_TOKEN || process.env.BLOB_READ_WRITE_TOKEN || storeId);
+  const token = process.env.PUBLIC_READ_WRITE_TOKEN || process.env.BLOB_READ_WRITE_TOKEN || '';
+  const blobAvailable = !!(token || storeId);
   if (blobAvailable) {
     // Retry once: a transient Blob failure must not become a silent
     // "account created" that disappears on the next request.
@@ -79,7 +81,7 @@ async function saveData(data) {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const { put } = require('@vercel/blob');
-        await put('data.json', JSON.stringify(data), { access: 'public', addRandomSuffix: false, contentType: 'application/json', cacheControlMaxAge: 0, ...(storeId ? { storeId } : {}) });
+        await put('data.json', JSON.stringify(data), { access: 'public', addRandomSuffix: false, contentType: 'application/json', cacheControlMaxAge: 0, ...(storeId ? { storeId } : {}), ...(token ? { token } : {}) });
         return;
       } catch (e) { lastErr = e; console.error('saveData blob error', e && e.message); }
     }

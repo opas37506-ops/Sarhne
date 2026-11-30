@@ -37,6 +37,10 @@ module.exports = async (req, res) => {
   };
   const msg = { id: lib.uid(), recipientUsername: to, text, type, createdAt: new Date().toISOString(), read: false, senderInfo };
   data.messages.push(msg);
-  await lib.saveData(data);
+  try {
+    await lib.saveData(data);
+  } catch (e) {
+    return lib.sendJson(res, 500, { error: String(e && e.message ? e.message : 'فشل حفظ الرسالة') });
+  }
   lib.sendJson(res, 200, { ok: true, id: msg.id });
 };

@@ -10,12 +10,12 @@ module.exports = async (req, res) => {
   if (token || storeId) {
     try {
       const { list, head } = require('@vercel/blob');
-      const { blobs } = await list({ prefix: 'data.json', limit: 1, ...(storeId ? { storeId } : {}) });
+      const { blobs } = await list({ prefix: 'data.json', limit: 1, ...(storeId ? { storeId } : {}), ...(token ? { token } : {}) });
       debug.listCount = blobs ? blobs.length : 0;
       debug.firstUrl = blobs && blobs[0] ? blobs[0].url.slice(0, 80) : '';
       if (blobs && blobs[0]) {
         try {
-          const meta = await head(blobs[0].url, ...(storeId ? [{ storeId }] : [{}]));
+          const meta = await head(blobs[0].url, { ...(storeId ? { storeId } : {}), ...(token ? { token } : {}) });
           debug.headOk = true;
           debug.hasDownloadUrl = !!(meta && meta.downloadUrl);
           debug.downloadUrlPrefix = meta && meta.downloadUrl ? meta.downloadUrl.slice(0, 80) : '';
