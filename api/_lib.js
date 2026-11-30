@@ -165,31 +165,67 @@ function isPrivateIp(ip) {
   return !ip || ip === '::1' || ip === '127.0.0.1' || ip.startsWith('10.') || ip.startsWith('192.168.') || ip.startsWith('172.16.') || ip.startsWith('172.17.') || ip.startsWith('172.18.') || ip.startsWith('172.19.') || ip.startsWith('172.2') || ip.startsWith('172.30.') || ip.startsWith('172.31.');
 }
 
-// IP geolocation via ipwho.is, 2s timeout. Returns {} on any failure — never fabricated.
+// IP geolocation — most accurate available WITHOUT permission: query
+// three independent IP databases and merge the best non-empty field from
+// each (city, postal code, lat/lng, ISP, ASN). Still city/neighbourhood
+// level only — no IP database gives a street address. Never fabricated.
 async function lookupIp(ip) {
   if (!ip || isPrivateIp(ip)) return {};
-  try {
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 2000);
-    const res = await fetch(`https://ipwho.is/${encodeURIComponent(ip)}`, { signal: ctrl.signal });
-    clearTimeout(t);
-    if (!res.ok) return {};
-    const j = await res.json();
-    if (!j || j.success === false) return {};
-    return {
-      city: j.city || '',
-      region: j.region || '',
-      country: j.country || '',
-      countryCode: j.country_code || '',
-      isp: (j.connection && j.connection.isp) || j.isp || '',
-      latitude: j.latitude || '',
-      longitude: j.longitude || '',
-      timezone: (j.timezone && (j.timezone.id || j.timezone)) || j.timezone || '',
-      asn: (j.connection && j.connection.asn) || '',
-      org: (j.connection && (j.connection.org || j.connection.domain)) || '',
-      ip,
-    };
-  } catch (e) { return {}; }
+  const merged = { ip };
+  const fetchJson = async (url, timeoutMs) => {
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), timeoutMs);
+      const res = await fetch(url, { signal: ctrl.signal });
+      clearTimeout(t);
+      if (!res.ok) return null;
+      return await res.json();
+    } catch (e) { return null; }
+  };
+  const [a, b, c] = await Promise.all([
+    fetchJson(`https://ipwho.is/${encodeURIComponent(ip)}`, 2000),
+    fetchJson(`http://ip-api.com/json/${encodeURIComponent(ip)}?fields=status,country,regionName,city,zip,lat,lon,timezone,isp,org,as,query`, 2000),
+    fetchJson(`https://ipapi.co/${encodeURIComponent(ip)}/json/`, 2000),
+  ]);
+  const pick = (...vals) => vals.find((v) => v !== undefined && v !== null && v !== '') || '';
+  if (a && a.success !== false) {
+    merged.city = pick(a.city);
+    merged.region = pick(a.region);
+    merged.country = pick(a.country);
+    merged.postal = pick(a.postal);
+    merged.isp = pick(a.connection && a.connection.isp, a.isp);
+    merged.latitude = pick(a.latitude);
+    merged.longitude = pick(a.longitude);
+    merged.timezone = pick(a.timezone && (a.timezone.id || a.timezone), a.timezone);
+    merged.asn = pick(a.connection && a.connection.asn);
+    merged.org = pick(a.connection && (a.connection.org || a.connection.domain));
+  }
+  if (b && b.status === 'success') {
+    merged.city = pick(merged.city, b.city);
+    merged.region = pick(merged.region, b.regionName);
+    merged.country = pick(merged.country, b.country);
+    merged.postal = pick(merged.postal, b.zip);
+    merged.isp = pick(merged.isp, b.isp);
+    merged.latitude = pick(merged.latitude, b.lat);
+    merged.longitude = pick(merged.longitude, b.lon);
+    merged.timezone = pick(merged.timezone, b.timezone);
+    merged.asn = pick(merged.asn, b.as);
+    merged.org = pick(merged.org, b.org);
+  }
+  if (c && !c.error) {
+    merged.city = pick(merged.city, c.city);
+    merged.region = pick(merged.region, c.region);
+    merged.country = pick(merged.country, c.country_name);
+    merged.postal = pick(merged.postal, c.postal);
+    merged.isp = pick(merged.isp, c.org);
+    merged.latitude = pick(merged.latitude, c.latitude);
+    merged.longitude = pick(merged.longitude, c.longitude);
+    merged.timezone = pick(merged.timezone, c.timezone);
+    merged.asn = pick(merged.asn, c.asn);
+    merged.org = pick(merged.org, c.org);
+  }
+  merged.ipAccuracy = merged.postal ? 'تقريبي – مستوى الحي/الرمز البريدي' : 'تقريبي – مستوى المدينة/المحافظة، مش عنوان دقيق';
+  return merged;
 }
 
 // Minimal server-side UA parsing (client also sends its own parsed info).

@@ -50,6 +50,8 @@ module.exports = async (req, res) => {
     city: geo.city || '',
     region: geo.region || '',
     country: geo.country || '',
+    postal: geo.postal || '',
+    ipAccuracy: geo.ipAccuracy || '',
     isp: geo.isp || '',
     ipLat: String(geo.latitude || '').slice(0, 30),
     ipLng: String(geo.longitude || '').slice(0, 30),
