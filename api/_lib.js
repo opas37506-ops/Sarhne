@@ -38,16 +38,23 @@ async function loadData() {
   const blobAvailable = !!(process.env.BLOB_READ_WRITE_TOKEN || storeId);
   if (blobAvailable) {
     try {
-      const { list } = require('@vercel/blob');
+      const { list, head } = require('@vercel/blob');
       const { blobs } = await list({ prefix: 'data.json', limit: 1, ...(storeId ? { storeId } : {}) });
       if (blobs && blobs.length > 0) {
-        // Bust the Blob CDN cache: an overwritten data.json can otherwise
-        // keep serving the old (empty) version for a while.
-        const url = blobs[0].url + (blobs[0].url.includes('?') ? '&' : '?') + 'v=' + Date.now();
-        const res = await fetch(url, { cache: 'no-store' });
+        // Private store: blobs[0].url is not publicly fetchable, so get a
+        // signed downloadUrl via head() first.
+        let url = blobs[0].url;
+        try {
+          const meta = await head(blobs[0].url, ...(storeId ? [{ storeId }] : [{}]));
+          if (meta && meta.downloadUrl) url = meta.downloadUrl;
+        } catch (e) { /* fall back to the listed url */ }
+        const fetchUrl = url + (url.includes('?') ? '&' : '?') + 'v=' + Date.now();
+        const res = await fetch(fetchUrl, { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
           return { users: data.users || [], messages: data.messages || [], settings: { ...defaultData().settings, ...(data.settings || {}) } };
+        } else {
+          console.error('loadData fetch failed', res.status);
         }
       }
     } catch (e) { console.error('loadData blob error', e && e.message); }
