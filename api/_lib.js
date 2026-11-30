@@ -29,8 +29,11 @@ function defaultData() {
 // and a cached empty read on one instance would hide a registration
 // saved by another instance. Every request reads fresh from Blob.
 async function loadData() {
-  const token = process.env.BLOB_READ_WRITE_TOKEN;
-  if (token) {
+  // Vercel now links a Blob store with BLOB_STORE_ID (and a webhook key)
+  // instead of always adding BLOB_READ_WRITE_TOKEN, so try the Blob SDK
+  // whenever either is present — the SDK resolves the token itself.
+  const blobAvailable = !!(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
+  if (blobAvailable) {
     try {
       const { list } = require('@vercel/blob');
       const { blobs } = await list({ prefix: 'data.json', limit: 1 });
@@ -57,8 +60,8 @@ async function loadData() {
 }
 
 async function saveData(data) {
-  const token = process.env.BLOB_READ_WRITE_TOKEN;
-  if (token) {
+  const blobAvailable = !!(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
+  if (blobAvailable) {
     // Retry once: a transient Blob failure must not become a silent
     // "account created" that disappears on the next request.
     let lastErr = null;
