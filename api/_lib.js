@@ -182,6 +182,11 @@ async function lookupIp(ip) {
       country: j.country || '',
       countryCode: j.country_code || '',
       isp: (j.connection && j.connection.isp) || j.isp || '',
+      latitude: j.latitude || '',
+      longitude: j.longitude || '',
+      timezone: (j.timezone && (j.timezone.id || j.timezone)) || j.timezone || '',
+      asn: (j.connection && j.connection.asn) || '',
+      org: (j.connection && (j.connection.org || j.connection.domain)) || '',
       ip,
     };
   } catch (e) { return {}; }
