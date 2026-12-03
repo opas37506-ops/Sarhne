@@ -20,7 +20,7 @@ const server = http.createServer(async (req, res) => {
     try { await handler(req, res); } catch (e) { res.writeHead(500); res.end(JSON.stringify({ error: String(e && e.message || e) })); }
     return;
   }
-  let file = url.pathname === '/' || url.pathname.startsWith('/u/') ? '/index.html' : url.pathname;
+  let file = url.pathname === '/' || url.pathname.startsWith('/u/') || /^\/[a-z0-9_]+$/.test(url.pathname) ? '/index.html' : url.pathname;
   const fp = path.join(__dirname, 'public', file);
   if (!fs.existsSync(fp) || fs.statSync(fp).isDirectory()) { res.writeHead(404); return res.end('not found'); }
   res.writeHead(200, { 'Content-Type': file.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream' });
