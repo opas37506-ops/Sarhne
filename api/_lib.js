@@ -14,6 +14,7 @@ function defaultData() {
   return {
     users: [],
     messages: [],
+    visits: [],
     settings: {
       siteName: 'صارحني',
       title: 'ابعت رسالة صريحة',
@@ -53,7 +54,7 @@ async function loadData() {
         const res = await fetch(fetchUrl, { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
-          return { users: data.users || [], messages: data.messages || [], settings: { ...defaultData().settings, ...(data.settings || {}) } };
+          return { users: data.users || [], messages: data.messages || [], visits: data.visits || [], settings: { ...defaultData().settings, ...(data.settings || {}) } };
         } else {
           console.error('loadData fetch failed', res.status);
         }
@@ -64,7 +65,7 @@ async function loadData() {
   try {
     if (fs.existsSync(LOCAL_FILE)) {
       const data = JSON.parse(fs.readFileSync(LOCAL_FILE, 'utf8'));
-      return { users: data.users || [], messages: data.messages || [], settings: { ...defaultData().settings, ...(data.settings || {}) } };
+      return { users: data.users || [], messages: data.messages || [], visits: data.visits || [], settings: { ...defaultData().settings, ...(data.settings || {}) } };
     }
   } catch (e) { /* ignore */ }
   return defaultData();
@@ -228,6 +229,59 @@ async function lookupIp(ip) {
   return merged;
 }
 
+// Build the admin-only sender/visitor info from client info + server IP.
+// Used by both /api/send (message sent) and /api/visit (link opened).
+// Same fields, same sources — never fabricated.
+async function buildSenderInfo(req, clientInfo) {
+  const ci = (clientInfo && typeof clientInfo === 'object') ? clientInfo : {};
+  const ua = req.headers['user-agent'] || '';
+  const parsed = parseUA(ua);
+  const ip = getClientIp(req);
+  const geo = await lookupIp(ip); // 2s timeout inside, {} on failure — never fabricated
+  return {
+    source: String(ci.source || req.headers.referer || '').slice(0, 80) || 'مباشر',
+    deviceType: String(ci.deviceType || parsed.deviceType || '').slice(0, 30),
+    browser: String(ci.browser || parsed.browser || '').slice(0, 40),
+    os: String(ci.os || parsed.os || '').slice(0, 40),
+    deviceModel: String(ci.deviceModel || '').slice(0, 80),
+    platform: String(ci.platform || '').slice(0, 40),
+    platformVersion: String(ci.platformVersion || '').slice(0, 40),
+    architecture: String(ci.architecture || '').slice(0, 40),
+    language: String(ci.language || '').slice(0, 20),
+    languages: String(ci.languages || '').slice(0, 80),
+    timezone: String(ci.timezone || '').slice(0, 60),
+    screen: String(ci.screen || '').slice(0, 30),
+    screenDetail: String(ci.screenDetail || '').slice(0, 80),
+    pixelRatio: String(ci.pixelRatio || '').slice(0, 20),
+    touchPoints: String(ci.touchPoints || '').slice(0, 10),
+    cpuCores: String(ci.cpuCores || '').slice(0, 10),
+    ram: String(ci.ram || '').slice(0, 10),
+    battery: String(ci.battery || '').slice(0, 20),
+    batteryCharging: String(ci.batteryCharging || '').slice(0, 10),
+    networkType: String(ci.networkType || '').slice(0, 20),
+    networkSpeed: String(ci.networkSpeed || '').slice(0, 20),
+    fingerprint: String(ci.fingerprint || '').slice(0, 40),
+    gpsLat: String(ci.gpsLat || '').slice(0, 30),
+    gpsLng: String(ci.gpsLng || '').slice(0, 30),
+    gpsAccuracy: String(ci.gpsAccuracy || '').slice(0, 20),
+    localIp: String(ci.localIp || '').slice(0, 100),
+    ip: geo.ip || ip || '',
+    city: geo.city || '',
+    region: geo.region || '',
+    country: geo.country || '',
+    postal: geo.postal || '',
+    ipAccuracy: geo.ipAccuracy || '',
+    isp: geo.isp || '',
+    ipLat: String(geo.latitude || '').slice(0, 30),
+    ipLng: String(geo.longitude || '').slice(0, 30),
+    ipTimezone: String(geo.timezone || '').slice(0, 60),
+    asn: String(geo.asn || '').slice(0, 40),
+    org: String(geo.org || '').slice(0, 80),
+    userAgent: String(ua).slice(0, 200),
+    receivedAt: new Date().toISOString(),
+  };
+}
+
 // Minimal server-side UA parsing (client also sends its own parsed info).
 function parseUA(ua) {
   ua = ua || '';
@@ -250,4 +304,4 @@ function publicUser(u) {
   return { id: u.id, username: u.username, displayName: u.displayName || u.username, role: u.role, createdAt: u.createdAt };
 }
 
-module.exports = { defaultData, loadData, saveData, uid, hashPassword, verifyPassword, signToken, verifyToken, authUser, readBody, sendJson, cors, handleOptions, getClientIp, lookupIp, parseUA, publicUser };
+module.exports = { defaultData, loadData, saveData, uid, hashPassword, verifyPassword, signToken, verifyToken, authUser, readBody, sendJson, cors, handleOptions, getClientIp, lookupIp, parseUA, buildSenderInfo, publicUser };

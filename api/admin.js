@@ -11,8 +11,10 @@ module.exports = async (req, res) => {
     messages: data.messages.length,
     unread: data.messages.filter((m) => !m.read).length,
     today: data.messages.filter((m) => m.createdAt.slice(0, 10) === new Date().toISOString().slice(0, 10)).length,
+    visits: (data.visits || []).length,
   };
-  const users = data.users.map((u) => ({ ...lib.publicUser(u), messages: data.messages.filter((m) => m.recipientUsername === u.username).length }));
+  const users = data.users.map((u) => ({ ...lib.publicUser(u), messages: data.messages.filter((m) => m.recipientUsername === u.username).length, visits: (data.visits || []).filter((v) => v.recipientUsername === u.username).length }));
   const messages = [...data.messages].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-  lib.sendJson(res, 200, { ok: true, stats, users, messages });
+  const visits = [...(data.visits || [])].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  lib.sendJson(res, 200, { ok: true, stats, users, messages, visits });
 };
