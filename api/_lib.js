@@ -183,12 +183,24 @@ async function lookupIp(ip) {
       return await res.json();
     } catch (e) { return null; }
   };
-  const [a, b, c] = await Promise.all([
+  const [a, b, c, d] = await Promise.all([
     fetchJson(`https://ipwho.is/${encodeURIComponent(ip)}`, 2000),
     fetchJson(`http://ip-api.com/json/${encodeURIComponent(ip)}?fields=status,country,regionName,city,zip,lat,lon,timezone,isp,org,as,query`, 2000),
     fetchJson(`https://ipapi.co/${encodeURIComponent(ip)}/json/`, 2000),
+    process.env.IPINFO_TOKEN ? fetchJson(`https://ipinfo.io/${encodeURIComponent(ip)}?token=${encodeURIComponent(process.env.IPINFO_TOKEN)}`, 2000) : Promise.resolve(null),
   ]);
   const pick = (...vals) => vals.find((v) => v !== undefined && v !== null && v !== '') || '';
+  // City: majority vote across sources instead of first-non-empty — the
+  // sources often disagree (one says the real city, another the carrier
+  // gateway city), so the city two or more agree on wins; ties fall back
+  // to source order (ipwho.is first).
+  const voteCity = (...vals) => {
+    const counts = new Map();
+    for (const v of vals) { if (v) counts.set(v, (counts.get(v) || 0) + 1); }
+    let best = '', bestN = 0;
+    for (const v of vals) { if (v && counts.get(v) > bestN) { best = v; bestN = counts.get(v); } }
+    return best;
+  };
   if (a && a.success !== false) {
     merged.city = pick(a.city);
     merged.region = pick(a.region);
@@ -225,6 +237,22 @@ async function lookupIp(ip) {
     merged.asn = pick(merged.asn, c.asn);
     merged.org = pick(merged.org, c.org);
   }
+  if (d && !d.error) {
+    // ipinfo.io — only when IPINFO_TOKEN is set (free 50k/mo account).
+    const loc = String(d.loc || '').split(',');
+    merged.city = pick(merged.city, d.city);
+    merged.region = pick(merged.region, d.region);
+    merged.country = pick(merged.country, d.country);
+    merged.postal = pick(merged.postal, d.postal);
+    merged.isp = pick(merged.isp, d.org);
+    merged.latitude = pick(merged.latitude, loc[0] || '');
+    merged.longitude = pick(merged.longitude, loc[1] || '');
+    merged.timezone = pick(merged.timezone, d.timezone);
+    merged.org = pick(merged.org, d.org);
+  }
+  // Final city = majority vote across all sources that answered.
+  const voted = voteCity(a && a.success !== false ? a.city : '', b && b.status === 'success' ? b.city : '', c && !c.error ? c.city : '', d && !d.error ? d.city : '');
+  if (voted) merged.city = voted;
   merged.ipAccuracy = merged.postal ? 'تقريبي – مستوى الحي/الرمز البريدي' : 'تقريبي – مستوى المدينة/المحافظة، مش عنوان دقيق';
   return merged;
 }
