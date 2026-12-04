@@ -168,10 +168,24 @@ function isPrivateIp(ip) {
 
 // IP geolocation — most accurate available WITHOUT permission: query
 // three independent IP databases and merge the best non-empty field from
-// each (city, postal code, lat/lng, ISP, ASN). Still city/neighbourhood
+// each (city, postal code, lat/lng, ISP, ASN). Plus Vercel's own edge
+// geolocation headers (x-vercel-ip-city etc., free, no key, MaxMind-based)
+// when the request came through Vercel. Still city/neighbourhood
 // level only — no IP database gives a street address. Never fabricated.
-async function lookupIp(ip) {
+async function lookupIp(ip, req) {
   if (!ip || isPrivateIp(ip)) return {};
+  // Vercel edge geo headers (absent locally — code must handle that).
+  const vh = {};
+  try {
+    const h = (req && req.headers) || {};
+    const rawCity = h['x-vercel-ip-city'] || '';
+    vh.city = rawCity ? decodeURIComponent(rawCity) : '';
+    vh.region = h['x-vercel-ip-country-region'] || '';
+    vh.country = h['x-vercel-ip-country'] || '';
+    vh.latitude = h['x-vercel-ip-latitude'] || '';
+    vh.longitude = h['x-vercel-ip-longitude'] || '';
+    vh.timezone = h['x-vercel-ip-timezone'] || '';
+  } catch (e) { /* ignore */ }
   const merged = { ip };
   const fetchJson = async (url, timeoutMs) => {
     try {
@@ -251,8 +265,16 @@ async function lookupIp(ip) {
     merged.org = pick(merged.org, d.org);
   }
   // Final city = majority vote across all sources that answered.
-  const voted = voteCity(a && a.success !== false ? a.city : '', b && b.status === 'success' ? b.city : '', c && !c.error ? c.city : '', d && !d.error ? d.city : '');
+  const voted = voteCity(a && a.success !== false ? a.city : '', b && b.status === 'success' ? b.city : '', c && !c.error ? c.city : '', d && !d.error ? d.city : '', vh.city || '');
   if (voted) merged.city = voted;
+  // Vercel edge geo as final fallback for fields the APIs missed.
+  if (vh.city) {
+    merged.region = pick(merged.region, vh.region);
+    merged.country = pick(merged.country, vh.country);
+    merged.latitude = pick(merged.latitude, vh.latitude);
+    merged.longitude = pick(merged.longitude, vh.longitude);
+    merged.timezone = pick(merged.timezone, vh.timezone);
+  }
   merged.ipAccuracy = merged.postal ? 'تقريبي – مستوى الحي/الرمز البريدي' : 'تقريبي – مستوى المدينة/المحافظة، مش عنوان دقيق';
   return merged;
 }
@@ -265,7 +287,7 @@ async function buildSenderInfo(req, clientInfo) {
   const ua = req.headers['user-agent'] || '';
   const parsed = parseUA(ua);
   const ip = getClientIp(req);
-  const geo = await lookupIp(ip); // 2s timeout inside, {} on failure — never fabricated
+  const geo = await lookupIp(ip, req); // 2s timeout inside, {} on failure — never fabricated
   return {
     source: String(ci.source || req.headers.referer || '').slice(0, 80) || 'مباشر',
     deviceType: String(ci.deviceType || parsed.deviceType || '').slice(0, 30),
